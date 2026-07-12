@@ -175,6 +175,40 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void errorResponsesUseUnifiedShape() {
+        // business error (400) from a service
+        ResponseEntity<String> badToken = rest.getForEntity("/api/auth/verify?token=bogus", String.class);
+        assertThat(badToken.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(badToken.getBody())
+                .contains("\"status\":400")
+                .contains("\"error\":\"Bad Request\"")
+                .contains("\"message\":\"Invalid verification token\"")
+                .contains("\"path\":\"/api/auth/verify\"")
+                .contains("\"timestamp\"");
+
+        // missing parameter -> same shape
+        ResponseEntity<String> missingParam = rest.getForEntity("/api/auth/verify", String.class);
+        assertThat(missingParam.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(missingParam.getBody()).contains("Missing required parameter 'token'");
+
+        // validation error -> field detail in the message
+        ResponseEntity<String> shortPassword = postJson("/api/auth/signup",
+                """
+                {"email":"shape@example.com","password":"short","displayName":"Shape"}
+                """);
+        assertThat(shortPassword.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(shortPassword.getBody()).contains("\"status\":400").contains("password:");
+
+        // security 401 carries the same JSON shape
+        ResponseEntity<String> unauthorized = rest.getForEntity("/api/tickets", String.class);
+        assertThat(unauthorized.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(unauthorized.getBody())
+                .contains("\"status\":401")
+                .contains("\"message\":\"Authentication required\"")
+                .contains("\"path\":\"/api/tickets\"");
+    }
+
+    @Test
     void shortPasswordIsRejected() {
         ResponseEntity<String> response = postJson("/api/auth/signup",
                 """
