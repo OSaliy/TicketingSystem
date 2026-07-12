@@ -8,6 +8,8 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
 
     List<Ticket> findByTeamId(UUID teamId);
 
+    boolean existsByTeamId(UUID teamId);
+
     List<Ticket> findByEpicId(UUID epicId);
 
     List<Ticket> findByAssigneeId(UUID assigneeId);
