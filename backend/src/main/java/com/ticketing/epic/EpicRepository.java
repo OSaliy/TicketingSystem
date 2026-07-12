@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface EpicRepository extends JpaRepository<Epic, UUID> {
 
     List<Epic> findByTeamId(UUID teamId);
+
+    boolean existsByTeamId(UUID teamId);
 }
