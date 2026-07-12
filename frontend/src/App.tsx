@@ -1,77 +1,43 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { getMe } from './api/auth'
+import { Layout } from './components/Layout'
+import { Loading } from './components/Feedback'
+import LoginPage from './pages/LoginPage'
+import SignupPage from './pages/SignupPage'
+import VerifyPage from './pages/VerifyPage'
+import ResendPage from './pages/ResendPage'
+import BoardPage from './pages/BoardPage'
+import TeamsPage from './pages/TeamsPage'
+import EpicsPage from './pages/EpicsPage'
+import TicketPage from './pages/TicketPage'
+import NewTicketPage from './pages/NewTicketPage'
+
+/** Queries /me once; unauthenticated users land on the login screen. */
+function Protected() {
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe, retry: false, staleTime: 60_000 })
+  if (me.isLoading) return <Loading label="Checking session…" />
+  if (me.isError || !me.data) return <Navigate to="/login" replace />
+  return <Layout user={me.data} />
+}
 
 export default function App() {
-  const path = window.location.pathname
-  if (path === '/verify') {
-    return <VerifyPage />
-  }
-  return <HomePage />
-}
-
-type BackendStatus = 'checking' | 'up' | 'down'
-
-function HomePage() {
-  const [backendStatus, setBackendStatus] = useState<BackendStatus>('checking')
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => setBackendStatus(res.ok ? 'up' : 'down'))
-      .catch(() => setBackendStatus('down'))
-  }, [])
-
   return (
-    <main style={pageStyle}>
-      <h1>Ticketing System</h1>
-      <p>Phase 2 placeholder page. Login UI arrives in a later phase.</p>
-      <p>
-        Backend:{' '}
-        {backendStatus === 'checking' && <span>checking…</span>}
-        {backendStatus === 'up' && <span style={{ color: 'green' }}>UP</span>}
-        {backendStatus === 'down' && <span style={{ color: 'red' }}>DOWN</span>}
-      </p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/verify" element={<VerifyPage />} />
+        <Route path="/resend" element={<ResendPage />} />
+        <Route element={<Protected />}>
+          <Route path="/" element={<BoardPage />} />
+          <Route path="/teams" element={<TeamsPage />} />
+          <Route path="/epics" element={<EpicsPage />} />
+          <Route path="/tickets/new" element={<NewTicketPage />} />
+          <Route path="/tickets/:id" element={<TicketPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   )
-}
-
-type VerifyState =
-  | { kind: 'verifying' }
-  | { kind: 'success'; message: string }
-  | { kind: 'error'; message: string }
-
-function VerifyPage() {
-  const [state, setState] = useState<VerifyState>({ kind: 'verifying' })
-
-  useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('token')
-    if (!token) {
-      setState({ kind: 'error', message: 'Missing verification token.' })
-      return
-    }
-    fetch(`/api/auth/verify?token=${encodeURIComponent(token)}`)
-      .then(async (res) => {
-        const body = await res.json().catch(() => null)
-        if (res.ok) {
-          setState({ kind: 'success', message: body?.message ?? 'Email verified.' })
-        } else {
-          setState({ kind: 'error', message: body?.message ?? 'Verification failed.' })
-        }
-      })
-      .catch(() => setState({ kind: 'error', message: 'Network error. Try again later.' }))
-  }, [])
-
-  return (
-    <main style={pageStyle}>
-      <h1>Email verification</h1>
-      {state.kind === 'verifying' && <p>Verifying…</p>}
-      {state.kind === 'success' && <p style={{ color: 'green' }}>{state.message}</p>}
-      {state.kind === 'error' && <p style={{ color: 'red' }}>{state.message}</p>}
-      {state.kind !== 'verifying' && <a href="/">Go to login</a>}
-    </main>
-  )
-}
-
-const pageStyle: CSSProperties = {
-  fontFamily: 'system-ui, sans-serif',
-  padding: '4rem',
-  textAlign: 'center',
 }
