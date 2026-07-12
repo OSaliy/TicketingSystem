@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: ticketing-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ticketing}
+    username: ${SPRING_DATASOURCE_USERNAME:ticketing}
+    password: ${SPRING_DATASOURCE_PASSWORD:ticketing}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
