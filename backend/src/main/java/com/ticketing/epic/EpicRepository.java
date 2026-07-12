@@ -8,5 +8,7 @@ public interface EpicRepository extends JpaRepository<Epic, UUID> {
 
     List<Epic> findByTeamId(UUID teamId);
 
+    List<Epic> findByTeamIdOrderByCreatedAtAsc(UUID teamId);
+
     boolean existsByTeamId(UUID teamId);
 }
