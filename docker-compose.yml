@@ -26,8 +26,23 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-mailhog}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-1025}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-no-reply@ticketing.local}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
+
+  # Dev-only SMTP catcher (start with: docker compose --profile dev up).
+  # Mailpit is a maintained, multi-arch MailHog equivalent: SMTP on 1025,
+  # web UI on http://localhost:8025. For QA point SPRING_MAIL_HOST at
+  # relay1.dataart.com via .env instead.
+  mailhog:
+    image: axllent/mailpit:v1.24
+    profiles: ["dev"]
+    ports:
+      - "8025:8025"
+      - "1025:1025"
 
 volumes:
   dbdata:

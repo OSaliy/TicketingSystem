@@ -16,5 +16,22 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    properties:
+      # Fixed EHLO name and Message-ID address: without these jakarta-mail
+      # resolves the local host via reverse DNS on every send, which stalls
+      # 30s+ on machines without a PTR record for their LAN IP
+      "[mail.smtp.localhost]": ticketing-backend
+      "[mail.from]": ${APP_MAIL_FROM:no-reply@ticketing.local}
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  mail-from: ${APP_MAIL_FROM:no-reply@ticketing.local}
+  verification-token-ttl-hours: 24
+
 server:
   port: 8080
+  error:
+    include-message: always
